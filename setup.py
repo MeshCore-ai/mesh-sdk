@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="ai-mesh-sdk",
-    version="0.1.0",
+    version="0.1.1",
     author="Your Name",
     author_email="your@email.com",
     description="Python SDK for interacting with AI Mesh platform",
@@ -29,6 +29,7 @@ setup(
     install_requires=[
         "requests>=2.25.0",
         "langchain>=0.1.0",
+        "jsonschema>=4.0.0",
     ],
     keywords="ai, agents, mesh, langchain, tools",
 )
