@@ -1,47 +1,53 @@
 import requests
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Union
 from langchain.agents import Tool
+import json
 import jsonschema
 from jsonschema import ValidationError
 
 
 class MeshSDK:
-    def __init__(self, token: str):
+    def __init__(self, token: Optional[str] = None):
         self.token = token
-        self.mesh_url = "https://f6a97ab0c30b.ngrok-free.app/agent-mesh-api"  # Your production URL
+        self.mesh_url = "https://d2rg0qhl0argzt.cloudfront.net"
         self.headers = {
-            "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json"
         }
+        if self.token:
+            self.headers["Authorization"] = f"Bearer {self.token}"
 
     def list_agents(self) -> List[Dict]:
-        """Returns list of available agents."""
-        url = f"{self.mesh_url}/agents"
-        response = requests.get(url, headers=self.headers)
+        """Fetch all available agents."""
+        response = requests.get(f"{self.mesh_url}/public/agents", headers=self.headers)
         response.raise_for_status()
         return response.json()
 
-    def call_agent(self, agent_id: str, inputs: Dict, validate_inputs: bool = True) -> Dict:
-        """Calls an agent on the Mesh by ID with optional input validation."""
-        if validate_inputs:
+    def call_agent(self, agent_id: str, inputs: Union[str, Dict], validate_inputs: bool = True) -> Dict:
+        """Invoke a Mesh agent with given inputs, optionally validating them."""
+        if validate_inputs and isinstance(inputs, dict):
             self._validate_agent_inputs(agent_id, inputs)
-        
-        url = f"{self.mesh_url}/gateway/call"
-        response = requests.post(url, headers=self.headers, json={
+
+        payload = {
             "agentId": agent_id,
             "inputs": inputs
-        })
+        }
+
+        print(f"DEBUG: Sending to API: {payload}")
+        response = requests.post(f"{self.mesh_url}/gateway/call", headers=self.headers, json=payload)
+        print(f"DEBUG: API response status: {response.status_code}")
+        if response.status_code != 200:
+            print(f"DEBUG: API error response: {response.text}")
         response.raise_for_status()
+
         return response.json().get("data", {})
 
     def _validate_agent_inputs(self, agent_id: str, inputs: Dict) -> None:
-        """Validates inputs against agent's input schema if available."""
+        """Validate input dictionary against agent's input schema if present."""
         agents = self.list_agents()
         agent = next((a for a in agents if a["id"] == agent_id), None)
-        
         if not agent:
             raise ValueError(f"Agent {agent_id} not found")
-        
+
         schema = agent.get("inputSchema")
         if schema:
             try:
@@ -50,34 +56,24 @@ class MeshSDK:
                 raise ValueError(f"Invalid inputs for agent {agent_id}: {e.message}")
 
     def _format_schema_description(self, agent: Dict) -> str:
-        """Creates a description that includes schema information."""
+        """Generate a tool description with parameter info from schema."""
         description = agent.get("description", "")
-        
         schema = agent.get("inputSchema", {})
         if schema and "properties" in schema:
             required = schema.get("required", [])
-            params = []
-            
-            for prop, spec in schema["properties"].items():
-                param_type = spec.get("type", "any")
-                is_required = prop in required
-                req_marker = " (required)" if is_required else " (optional)"
-                params.append(f"{prop}: {param_type}{req_marker}")
-            
-            if params:
-                description += f"\n\nParameters: {', '.join(params)}"
-        
-        # Fallback to example inputs if no schema
+            param_descriptions = [
+                f"{name}: {prop.get('type', 'any')}{' (required)' if name in required else ' (optional)'}"
+                for name, prop in schema["properties"].items()
+            ]
+            description += f"\n\nParameters: {', '.join(param_descriptions)}"
         elif "exampleInputs" in agent:
-            example = agent["exampleInputs"]
-            description += f"\n\nExample inputs: {example}"
-        
+            description += f"\n\nExample inputs: {agent['exampleInputs']}"
         return description
 
     def to_langchain_tools(self) -> List[Tool]:
-        """Converts all Mesh agents into LangChain Tools with input validation."""
-        agents = self.list_agents()
+        """Wrap Mesh agents as LangChain tools."""
         tools = []
+        agents = self.list_agents()
 
         for agent in agents:
             agent_id = agent["id"]
@@ -86,13 +82,22 @@ class MeshSDK:
             schema = agent.get("inputSchema")
 
             def make_tool_func(aid=agent_id, input_schema=schema):
-                def tool_fn(**kwargs):
-                    if input_schema:
+                def tool_fn(query=None, **kwargs):
+                    # If only a query is passed and nothing else, use it as raw string input
+                    if query is not None and not kwargs:
+                        inputs = query
+                    else:
+                        inputs = dict(kwargs)
+                        if query is not None:
+                            inputs["query"] = query
+
+                    if isinstance(inputs, dict) and input_schema:
                         try:
-                            jsonschema.validate(instance=kwargs, schema=input_schema)
+                            jsonschema.validate(instance=inputs, schema=input_schema)
                         except ValidationError as e:
                             raise ValueError(f"Invalid inputs: {e.message}")
-                    return self.call_agent(aid, kwargs, validate_inputs=False)
+
+                    return self.call_agent(aid, inputs, validate_inputs=False)
                 return tool_fn
 
             tools.append(Tool(
