@@ -1,20 +1,21 @@
 import requests
-from typing import List, Dict, Optional, Union
+from typing import List, Dict, Union
 from langchain.agents import Tool
-import json
 import jsonschema
 from jsonschema import ValidationError
 
 
 class MeshSDK:
-    def __init__(self, token: Optional[str] = None):
-        self.token = token
+    def __init__(self, api_key: str):
+        if not api_key:
+            raise ValueError("API key is required and cannot be empty")
+        self.api_key = api_key
         self.mesh_url = "https://d2rg0qhl0argzt.cloudfront.net"
+        # self.mesh_url = "https://f6a97ab0c30b.ngrok-free.app/agent-mesh-api"
         self.headers = {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "X-API-Key": self.api_key
         }
-        if self.token:
-            self.headers["Authorization"] = f"Bearer {self.token}"
 
     def list_agents(self) -> List[Dict]:
         """Fetch all available agents."""
