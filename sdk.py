@@ -11,17 +11,31 @@ class MeshSDK:
             raise ValueError("API key is required and cannot be empty")
         self.api_key = api_key
         self.mesh_url = "https://d2rg0qhl0argzt.cloudfront.net"
-        # self.mesh_url = "https://f6a97ab0c30b.ngrok-free.app/agent-mesh-api"
         self.headers = {
             "Content-Type": "application/json",
             "X-API-Key": self.api_key
         }
 
     def list_agents(self) -> List[Dict]:
-        """Fetch all available agents."""
+        """
+        Fetch agents and tools suitable for LangChain Tools integration.
+        
+        This method returns both AGENT and TOOL types, excluding LLMs.
+        Perfect for converting to LangChain Tools since LLMs should use 
+        LangChain's LLM interface instead.
+        
+        Returns:
+            List[Dict]: Combined list of AGENT and TOOL type agents
+        """
+        response = requests.get(f"{self.mesh_url}/public/tools", headers=self.headers)
+        response.raise_for_status()
+        tools = response.json()
+        
         response = requests.get(f"{self.mesh_url}/public/agents", headers=self.headers)
         response.raise_for_status()
-        return response.json()
+        agents = response.json()
+        
+        return tools + agents
 
     def call_agent(self, agent_id: str, inputs: Union[str, Dict], validate_inputs: bool = True) -> Dict:
         """Invoke a Mesh agent with given inputs, optionally validating them."""
@@ -42,9 +56,27 @@ class MeshSDK:
 
         return response.json().get("data", {})
 
+    def list_tools(self) -> List[Dict]:
+        """Fetch only TOOL type agents."""
+        response = requests.get(f"{self.mesh_url}/public/tools", headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+    
+    def list_workflow_agents(self) -> List[Dict]:
+        """Fetch only AGENT type agents (workflows/autonomous agents)."""
+        response = requests.get(f"{self.mesh_url}/public/agents", headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+    
+    def list_all_agents(self) -> List[Dict]:
+        """Fetch all agent types (LLM + AGENT + TOOL)."""
+        response = requests.get(f"{self.mesh_url}/public/all", headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+
     def _validate_agent_inputs(self, agent_id: str, inputs: Dict) -> None:
         """Validate input dictionary against agent's input schema if present."""
-        agents = self.list_agents()
+        agents = self.list_all_agents()
         agent = next((a for a in agents if a["id"] == agent_id), None)
         if not agent:
             raise ValueError(f"Agent {agent_id} not found")
@@ -72,7 +104,15 @@ class MeshSDK:
         return description
 
     def to_langchain_tools(self) -> List[Tool]:
-        """Wrap Mesh agents as LangChain tools."""
+        """
+        Wrap Mesh agents and tools as LangChain Tools.
+        
+        This method fetches both AGENT and TOOL types (excluding LLMs)
+        and converts them to LangChain Tool objects for use in agents.
+        
+        Returns:
+            List[Tool]: LangChain Tool objects for agents and tools
+        """
         tools = []
         agents = self.list_agents()
 

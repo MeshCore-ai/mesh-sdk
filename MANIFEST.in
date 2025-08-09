@@ -1,3 +1,2 @@
 include README.md
 include sdk.py
-global-exclude LICENSE*
