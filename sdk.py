@@ -1,8 +1,9 @@
 import requests
-from typing import List, Dict, Union
+from typing import List, Dict, Union, Optional, Iterator
 from langchain.agents import Tool
 import jsonschema
 from jsonschema import ValidationError
+import json
 
 
 class MeshSDK:
@@ -10,7 +11,7 @@ class MeshSDK:
         if not api_key:
             raise ValueError("API key is required and cannot be empty")
         self.api_key = api_key
-        self.mesh_url = "https://d2rg0qhl0argzt.cloudfront.net"
+        self.mesh_url = "https://api.meshcore.ai"
         self.headers = {
             "Content-Type": "application/json",
             "X-API-Key": self.api_key
@@ -73,6 +74,11 @@ class MeshSDK:
         response = requests.get(f"{self.mesh_url}/public/all", headers=self.headers)
         response.raise_for_status()
         return response.json()
+    
+    def list_llms(self) -> List[Dict]:
+        """Fetch only LLM type agents for use with chat_completions."""
+        all_agents = self.list_all_agents()
+        return [agent for agent in all_agents if agent.get("type") == "LLM"]
 
     def _validate_agent_inputs(self, agent_id: str, inputs: Dict) -> None:
         """Validate input dictionary against agent's input schema if present."""
@@ -148,3 +154,93 @@ class MeshSDK:
             ))
 
         return tools
+
+    def chat_completions(
+        self,
+        model: str,
+        messages: List[Dict[str, str]],
+        temperature: Optional[float] = None,
+        n: Optional[int] = None,
+        stream: bool = False,
+        stop: Optional[List[str]] = None,
+        user: Optional[str] = None,
+        max_tokens: Optional[int] = None,
+        top_p: Optional[float] = None,
+        presence_penalty: Optional[float] = None,
+        frequency_penalty: Optional[float] = None,
+        logit_bias: Optional[Dict[str, float]] = None
+    ) -> Union[Dict, Iterator[Dict]]:
+        """
+        Call an LLM through Mesh's OpenAI-compatible chat completions endpoint.
+        
+        Args:
+            model: The model identifier to use
+            messages: List of message objects with 'role' and 'content' keys
+            temperature: Sampling temperature (0-2)
+            n: Number of completions to generate
+            stream: Whether to stream responses
+            stop: List of stop sequences
+            user: User identifier for tracking
+            max_tokens: Maximum tokens to generate
+            top_p: Nucleus sampling parameter
+            presence_penalty: Presence penalty (-2 to 2)
+            frequency_penalty: Frequency penalty (-2 to 2)
+            logit_bias: Token bias adjustments
+            
+        Returns:
+            Dict for non-streaming, Iterator[Dict] for streaming responses
+        """
+        payload = {"model": model, "messages": messages}
+        
+        # Add optional parameters only if provided
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if n is not None:
+            payload["n"] = n
+        if stream is not None:
+            payload["stream"] = stream
+        if stop is not None:
+            payload["stop"] = stop
+        if user is not None:
+            payload["user"] = user
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        if top_p is not None:
+            payload["top_p"] = top_p
+        if presence_penalty is not None:
+            payload["presence_penalty"] = presence_penalty
+        if frequency_penalty is not None:
+            payload["frequency_penalty"] = frequency_penalty
+        if logit_bias is not None:
+            payload["logit_bias"] = logit_bias
+
+        if stream:
+            return self._stream_chat_completions(payload)
+        else:
+            response = requests.post(
+                f"{self.mesh_url}/v1/chat/completions",
+                headers=self.headers,
+                json=payload
+            )
+            response.raise_for_status()
+            return response.json()
+
+    def _stream_chat_completions(self, payload: Dict) -> Iterator[Dict]:
+        """Handle streaming chat completion responses."""
+        with requests.post(
+            f"{self.mesh_url}/v1/chat/completions",
+            headers=self.headers,
+            json=payload,
+            stream=True
+        ) as response:
+            response.raise_for_status()
+            
+            for line in response.iter_lines(decode_unicode=True):
+                if line and line.startswith("data: "):
+                    data_str = line[6:]  # Remove "data: " prefix
+                    if data_str.strip() == "[DONE]":
+                        break
+                    try:
+                        yield json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue

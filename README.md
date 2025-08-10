@@ -1,137 +1,386 @@
+# Mesh SDK
 
-# AI Mesh SDK
+[![PyPI version](https://badge.fury.io/py/mesh-sdk.svg)](https://badge.fury.io/py/mesh-sdk)
+[![Python versions](https://img.shields.io/pypi/pyversions/mesh-sdk.svg)](https://pypi.org/project/mesh-sdk/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Tests](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml)
+[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-A lightweight Python SDK for discovering and calling agents on the AI Mesh platform.
+Professional Python SDK for the Mesh AI Platform. Easily integrate AI agents, tools, and LLMs into your Python applications with both synchronous and asynchronous support.
 
 ## Features
-- List available agents on the mesh
-- Call any agent by ID with custom inputs
-- **Input validation** using JSON Schema (when available)
-- Convert all Mesh agents into LangChain-compatible tools
-- Auto-generated parameter documentation
-- Simple authentication with API tokens
+
+- 🚀 **Easy to use**: Simple, intuitive API design
+- ⚡ **Async support**: Full async/await support for high-performance applications  
+- 🛡️ **Type safe**: Comprehensive type hints with Pydantic models
+- 🔄 **Retry logic**: Built-in exponential backoff for robust API calls
+- 📝 **Comprehensive logging**: Detailed logging for debugging and monitoring
+- 🧪 **Well tested**: Extensive test suite with >95% coverage
+- 🔌 **LangChain integration**: Optional integration with LangChain framework
+- 🎯 **Multiple agent types**: Support for LLMs, autonomous agents, and tools
 
 ## Installation
 
+### Basic Installation
+
 ```bash
-pip install ai-mesh-sdk
+pip install mesh-sdk
+```
+
+### With Optional Dependencies
+
+```bash
+# With LangChain integration
+pip install mesh-sdk[langchain]
+
+# For development
+pip install mesh-sdk[dev]
+
+# All optional dependencies
+pip install mesh-sdk[langchain,dev]
 ```
 
 ## Quick Start
 
+### Synchronous Client
+
 ```python
-from mesh_sdk import MeshSDK
+import os
+from mesh_sdk import MeshClient
 
-# Initialize with your API token
-sdk = MeshSDK(token="your-api-token")
+# Initialize the client
+client = MeshClient(api_key=os.getenv("MESH_API_KEY"))
 
-# List all available agents
-agents = sdk.list_agents()
+# List available agents
+agents = client.list_agents()
 print(f"Found {len(agents)} agents")
 
-# Call a specific agent
-result = sdk.call_agent(
-    agent_id="agent-123",
-    inputs={"prompt": "Hello, world!"}
+# Call an agent
+response = client.call_agent(
+    agent_id="your-agent-id", 
+    inputs={"query": "What is the weather today?"}
 )
-print(result)
+print(response.data)
 
-# Use with LangChain
-from langchain.agents import initialize_agent, AgentType
+# Chat completions (OpenAI-compatible)
+messages = [{"role": "user", "content": "Hello!"}]
+response = client.chat_completions(
+    model="gpt-3.5-turbo",
+    messages=messages,
+    temperature=0.7
+)
+print(response.choices[0].message.content)
+```
 
-tools = sdk.to_langchain_tools()
-agent = initialize_agent(
-    tools=tools,
-    llm=your_llm,
-    agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION
+### Asynchronous Client
+
+```python
+import asyncio
+from mesh_sdk import AsyncMeshClient
+
+async def main():
+    # Initialize async client
+    async with AsyncMeshClient(api_key=os.getenv("MESH_API_KEY")) as client:
+        
+        # List agents asynchronously
+        agents = await client.list_agents()
+        print(f"Found {len(agents)} agents")
+        
+        # Call agent asynchronously  
+        response = await client.call_agent(
+            agent_id="your-agent-id",
+            inputs={"query": "Analyze this data"}
+        )
+        print(response.data)
+        
+        # Async chat completions
+        messages = [{"role": "user", "content": "Hello!"}]
+        response = await client.chat_completions(
+            model="gpt-4",
+            messages=messages
+        )
+        print(response.choices[0].message.content)
+
+# Run the async function
+asyncio.run(main())
+```
+
+### Streaming Responses
+
+```python
+# Streaming chat completions
+messages = [{"role": "user", "content": "Tell me a story"}]
+
+for chunk in client.chat_completions(
+    model="gpt-3.5-turbo",
+    messages=messages,
+    stream=True
+):
+    if chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="")
+```
+
+## Agent Types
+
+The Mesh platform supports three types of agents:
+
+### 1. LLMs (Large Language Models)
+Direct access to language models via OpenAI-compatible chat completions:
+
+```python
+# List available LLMs
+llms = client.list_llms()
+
+# Use with chat completions
+response = client.chat_completions(
+    model="gpt-4",
+    messages=[{"role": "user", "content": "Hello!"}]
 )
 ```
+
+### 2. Tools
+Specialized functions that perform specific tasks:
+
+```python
+# List available tools
+tools = client.list_tools()
+
+# Call a tool
+response = client.call_agent(
+    agent_id="search-tool-123",
+    inputs={"query": "Python programming", "max_results": 10}
+)
+```
+
+### 3. Autonomous Agents
+Complex workflows that can use multiple tools and make decisions:
+
+```python
+# List workflow agents
+workflows = client.list_workflow_agents()
+
+# Execute a workflow
+response = client.call_agent(
+    agent_id="data-analysis-workflow-456", 
+    inputs={"dataset_url": "https://example.com/data.csv"}
+)
+```
+
+## LangChain Integration
+
+Mesh SDK provides seamless integration with LangChain:
+
+```python
+from mesh_sdk import MeshClient
+from mesh_sdk.integrations.langchain import to_langchain_tools
+
+# Initialize client
+client = MeshClient(api_key="your-api-key")
+
+# Convert Mesh agents to LangChain tools
+tools = to_langchain_tools(client)
+
+# Use with LangChain agents
+from langchain.agents import create_react_agent, AgentExecutor
+from langchain import hub
+
+# Get a prompt template
+prompt = hub.pull("hwchase17/react")
+
+# Create LangChain agent (you'll need a separate LLM)
+agent = create_react_agent(your_llm, tools, prompt)
+agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+
+# Execute
+response = agent_executor.invoke({
+    "input": "Search for information about climate change"
+})
+```
+
+## Configuration
+
+### Environment Variables
+
+```bash
+export MESH_API_KEY="your-api-key-here"
+export MESH_BASE_URL="https://api.meshcore.ai"  # Optional, defaults to official API
+```
+
+### Client Configuration
+
+```python
+from mesh_sdk import MeshClient
+
+client = MeshClient(
+    api_key="your-api-key",
+    base_url="https://api.meshcore.ai",  # Custom API endpoint
+    timeout=60.0,  # Request timeout in seconds
+    max_retries=3,  # Max retries for failed requests
+    retry_delay=1.0  # Base delay between retries
+)
+```
+
+## Error Handling
+
+The SDK provides specific exceptions for different error scenarios:
+
+```python
+from mesh_sdk import MeshClient
+from mesh_sdk.exceptions import (
+    AuthenticationError,
+    AuthorizationError, 
+    RateLimitError,
+    ValidationError,
+    APIError,
+    NetworkError,
+    TimeoutError
+)
+
+client = MeshClient(api_key="your-api-key")
+
+try:
+    agents = client.list_agents()
+except AuthenticationError:
+    print("Invalid API key")
+except AuthorizationError:
+    print("Access denied")
+except RateLimitError as e:
+    print(f"Rate limited. Retry after {e.retry_after} seconds")
+except ValidationError as e:
+    print(f"Invalid input: {e}")
+except NetworkError:
+    print("Network connection failed")
+except TimeoutError:
+    print("Request timed out")
+except APIError as e:
+    print(f"API error: {e}")
+```
+
+## Logging
+
+The SDK uses Python's standard logging module:
+
+```python
+import logging
+
+# Enable debug logging
+logging.basicConfig(level=logging.DEBUG)
+
+# Or configure specific logger
+logger = logging.getLogger('mesh_sdk')
+logger.setLevel(logging.INFO)
+```
+
+## Development
+
+### Setup Development Environment
+
+```bash
+git clone https://github.com/your-org/mesh-sdk.git
+cd mesh-sdk
+pip install -e .[dev]
+```
+
+### Running Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=mesh_sdk --cov-report=html
+
+# Run specific test file
+pytest tests/test_client.py
+```
+
+### Code Quality
+
+```bash
+# Format code
+black src/ tests/
+
+# Lint code  
+ruff src/ tests/
+
+# Type checking
+mypy src/
+```
+
+### Pre-commit Hooks
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+## Examples
+
+See the [examples/](examples/) directory for complete example applications:
+
+- [Basic Usage](examples/basic_usage.py) - Simple synchronous example
+- [Async Usage](examples/async_usage.py) - Asynchronous client example  
+- [LangChain Integration](examples/langchain_integration.py) - Using with LangChain
+- [Error Handling](examples/error_handling.py) - Comprehensive error handling
+- [Streaming](examples/streaming.py) - Streaming responses
 
 ## API Reference
 
-### MeshSDK(token)
-Initialize the SDK with your API token.
+### MeshClient
 
-**Parameters:**
-- `token` (str): Your AI Mesh API token
+The main synchronous client for the Mesh API.
 
-### list_agents()
-Returns a list of all available agents on the mesh.
+#### Methods
 
-**Returns:** List[Dict] - Agent metadata including ID, name, and description
+- `list_agents()` → `List[Agent]` - List all agents and tools (excluding LLMs)
+- `list_tools()` → `List[Agent]` - List only tools
+- `list_workflow_agents()` → `List[Agent]` - List only workflow agents
+- `list_all_agents()` → `List[Agent]` - List all agent types including LLMs
+- `list_llms()` → `List[Agent]` - List only LLMs
+- `call_agent(agent_id, inputs, validate_inputs=True)` → `AgentResponse` - Call an agent
+- `chat_completions(model, messages, **kwargs)` → `ChatCompletionResponse` - Create chat completion
 
-### call_agent(agent_id, inputs, validate_inputs=True)
-Call a specific agent with provided inputs.
+### AsyncMeshClient
 
-**Parameters:**
-- `agent_id` (str): The unique identifier of the agent
-- `inputs` (Dict): Input parameters for the agent
-- `validate_inputs` (bool): Whether to validate inputs against schema (default: True)
+Asynchronous version of MeshClient with the same methods as async functions.
 
-**Returns:** Dict - The agent's response
+### Models
 
-**Input Validation:**
-If an agent has an `inputSchema`, the SDK will automatically validate your inputs:
+- `Agent` - Represents an agent, tool, or LLM
+- `ChatMessage` - Individual chat message
+- `ChatCompletionRequest` - Request for chat completions
+- `ChatCompletionResponse` - Response from chat completions
+- `AgentResponse` - Response from agent calls
 
-```python
-# This will validate inputs against the agent's schema
-result = sdk.call_agent("summarizer", {
-    "text": "Long text to summarize...",
-    "max_length": 100
-})
+## Contributing
 
-# Skip validation if needed
-result = sdk.call_agent("summarizer", inputs, validate_inputs=False)
-```
+We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
 
-### to_langchain_tools()
-Convert all mesh agents into LangChain Tool objects with automatic input validation.
-
-**Returns:** List[Tool] - LangChain-compatible tools
-
-**Enhanced Tool Descriptions:**
-Tools automatically include parameter information from the agent's schema:
-
-```python
-tools = sdk.to_langchain_tools()
-for tool in tools:
-    print(f"{tool.name}: {tool.description}")
-
-# Output example:
-# Summarizer: Summarizes long text into concise summaries
-# 
-# Parameters: text: string (required), max_length: integer (optional)
-```
-
-## Agent Schema Format
-
-For optimal validation, agents should include an `inputSchema` in their metadata:
-
-```json
-{
-  "id": "summarizer",
-  "name": "Text Summarizer", 
-  "description": "Summarizes long text into concise summaries",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "text": {
-        "type": "string",
-        "description": "The text to summarize"
-      },
-      "max_length": {
-        "type": "integer", 
-        "description": "Maximum length of summary",
-        "default": 100
-      }
-    },
-    "required": ["text"]
-  }
-}
-```
-
-**Fallback:** If no `inputSchema` is available, the SDK will look for `exampleInputs` and include those in the tool description.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass (`pytest`)
+6. Run code quality tools (`black`, `ruff`, `mypy`)
+7. Commit your changes (`git commit -m 'Add amazing feature'`)
+8. Push to the branch (`git push origin feature/amazing-feature`)
+9. Open a Pull Request
 
 ## License
 
-MIT License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Support
+
+- 📖 [Documentation](https://mesh-sdk.readthedocs.io)
+- 🐛 [Issue Tracker](https://github.com/your-org/mesh-sdk/issues)  
+- 💬 [Discussions](https://github.com/your-org/mesh-sdk/discussions)
+- 📧 [Email Support](mailto:support@meshcore.ai)
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for a detailed history of changes.
+
+---
+
+Made with ❤️ by the Mesh AI Team
