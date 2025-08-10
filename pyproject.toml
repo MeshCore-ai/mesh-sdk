@@ -3,7 +3,7 @@ requires = ["setuptools>=45", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mesh-sdk"
+name = "ai-mesh-sdk"
 version = "1.0.0"
 description = "Professional Python SDK for Mesh AI Platform"
 readme = "README.md"
@@ -46,8 +46,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/mesh-sdk"
-Repository = "https://github.com/your-org/mesh-sdk.git"
+Homepage = "https://github.com/your-org/ai-mesh-sdk"
+Repository = "https://github.com/your-org/ai-mesh-sdk.git"
 
 [tool.setuptools.packages.find]
 where = ["src"]
