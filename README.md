@@ -1,7 +1,7 @@
 # Mesh SDK
 
-[![PyPI version](https://badge.fury.io/py/mesh-sdk.svg)](https://badge.fury.io/py/mesh-sdk)
-[![Python versions](https://img.shields.io/pypi/pyversions/mesh-sdk.svg)](https://pypi.org/project/mesh-sdk/)
+[![PyPI version](https://badge.fury.io/py/ai-mesh-sdk.svg)](https://badge.fury.io/py/ai-mesh-sdk)
+[![Python versions](https://img.shields.io/pypi/pyversions/ai-mesh-sdk.svg)](https://pypi.org/project/ai-mesh-sdk/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
@@ -24,20 +24,20 @@ Professional Python SDK for the Mesh AI Platform. Easily integrate AI agents, to
 ### Basic Installation
 
 ```bash
-pip install mesh-sdk
+pip install ai-mesh-sdk
 ```
 
 ### With Optional Dependencies
 
 ```bash
 # With LangChain integration
-pip install mesh-sdk[langchain]
+pip install ai-mesh-sdk[langchain]
 
 # For development
-pip install mesh-sdk[dev]
+pip install ai-mesh-sdk[dev]
 
 # All optional dependencies
-pip install mesh-sdk[langchain,dev]
+pip install ai-mesh-sdk[langchain,dev]
 ```
 
 ## Quick Start
