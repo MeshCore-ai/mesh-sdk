@@ -1,12 +1,24 @@
-# Mesh SDK
+# AI Mesh SDK
 
 [![PyPI version](https://badge.fury.io/py/ai-mesh-sdk.svg)](https://badge.fury.io/py/ai-mesh-sdk)
 [![Python versions](https://img.shields.io/pypi/pyversions/ai-mesh-sdk.svg)](https://pypi.org/project/ai-mesh-sdk/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/your-org/mesh-sdk/actions/workflows/test.yml)
+[![Tests](https://github.com/meshcore-ai/ai-mesh-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/meshcore-ai/ai-mesh-sdk/actions/workflows/test.yml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-Professional Python SDK for the Mesh AI Platform. Easily integrate AI agents, tools, and LLMs into your Python applications with both synchronous and asynchronous support.
+The **AI Mesh SDK** is a professional Python gateway for the **Mesh AI Platform** - a comprehensive ecosystem that orchestrates AI agents, tools, and LLMs across different providers. This SDK enables seamless integration of Mesh platform capabilities into your Python applications, with full support for both synchronous and asynchronous operations.
+
+## What is Mesh AI Platform?
+
+The Mesh AI Platform is a centralized orchestration layer that:
+
+- 🤖 **Manages AI Agents**: Deploy and manage autonomous agents that can perform complex workflows
+- 🛠️ **Orchestrates Tools**: Access specialized tools for search, data processing, API integrations, and more
+- 🧠 **Unified LLM Access**: Consistent interface across multiple LLM providers (OpenAI, Anthropic, etc.)
+- 🔗 **Framework Integration**: Native compatibility with LangChain, CrewAI, and other AI frameworks
+- ⚡ **Enterprise Ready**: Scalable infrastructure with monitoring, rate limiting, and security
+
+**This SDK acts as your gateway** - it doesn't contain AI models or tools directly, but provides seamless access to the entire Mesh ecosystem through simple Python APIs.
 
 ## Features
 
@@ -33,11 +45,17 @@ pip install ai-mesh-sdk
 # With LangChain integration
 pip install ai-mesh-sdk[langchain]
 
+# With CrewAI integration  
+pip install ai-mesh-sdk[crewai]
+
+# With async support
+pip install ai-mesh-sdk[async]
+
 # For development
 pip install ai-mesh-sdk[dev]
 
 # All optional dependencies
-pip install ai-mesh-sdk[langchain,dev]
+pip install ai-mesh-sdk[full]
 ```
 
 ## Quick Start
@@ -60,7 +78,7 @@ response = client.call_agent(
     agent_id="your-agent-id", 
     inputs={"query": "What is the weather today?"}
 )
-print(response.data)
+print(response.output)
 
 # Chat completions (OpenAI-compatible)
 messages = [{"role": "user", "content": "Hello!"}]
@@ -91,7 +109,7 @@ async def main():
             agent_id="your-agent-id",
             inputs={"query": "Analyze this data"}
         )
-        print(response.data)
+        print(response.output)
         
         # Async chat completions
         messages = [{"role": "user", "content": "Hello!"}]
@@ -166,35 +184,91 @@ response = client.call_agent(
 )
 ```
 
-## LangChain Integration
+## Framework Integrations
 
-Mesh SDK provides seamless integration with LangChain:
+### LangChain Integration
+
+Seamlessly use Mesh agents as LangChain tools:
 
 ```python
 from mesh_sdk import MeshClient
 from mesh_sdk.integrations.langchain import to_langchain_tools
-
-# Initialize client
-client = MeshClient(api_key="your-api-key")
-
-# Convert Mesh agents to LangChain tools
-tools = to_langchain_tools(client)
-
-# Use with LangChain agents
+from langchain_openai import ChatOpenAI
 from langchain.agents import create_react_agent, AgentExecutor
 from langchain import hub
 
-# Get a prompt template
+# Initialize Mesh client
+client = MeshClient(api_key="your-mesh-api-key")
+
+# Convert all Mesh agents/tools to LangChain tools
+tools = to_langchain_tools(client)
+print(f"Loaded {len(tools)} tools from Mesh platform")
+
+# Create LangChain agent with your preferred LLM
+llm = ChatOpenAI(api_key="your-openai-key")
 prompt = hub.pull("hwchase17/react")
+agent = create_react_agent(llm, tools, prompt)
 
-# Create LangChain agent (you'll need a separate LLM)
-agent = create_react_agent(your_llm, tools, prompt)
+# Execute complex workflows
 agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
-
-# Execute
 response = agent_executor.invoke({
-    "input": "Search for information about climate change"
+    "input": "Research the latest trends in renewable energy and create a summary"
 })
+```
+
+### CrewAI Integration
+
+Build AI crews with Mesh agents as CrewAI tools:
+
+```python
+from mesh_sdk import MeshClient
+from mesh_sdk.integrations.crewai import to_crewai_tools, create_mesh_crew
+from crewai import Agent, Task, Crew
+
+# Initialize Mesh client
+client = MeshClient(api_key="your-mesh-api-key")
+
+# Convert Mesh agents to CrewAI tools
+tools = to_crewai_tools(client)
+
+# Create specialized agents
+researcher = Agent(
+    role="Senior Research Analyst",
+    goal="Conduct thorough research on given topics",
+    backstory="Expert researcher with access to multiple data sources",
+    tools=tools,  # All Mesh tools available
+    verbose=True
+)
+
+writer = Agent(
+    role="Content Creator", 
+    goal="Create compelling content based on research",
+    backstory="Skilled writer who transforms research into engaging content",
+    tools=tools,
+    verbose=True
+)
+
+# Define tasks
+research_task = Task(
+    description="Research the latest developments in quantum computing",
+    agent=researcher,
+    expected_output="Comprehensive research report with key findings"
+)
+
+write_task = Task(
+    description="Create a blog post based on the research findings",
+    agent=writer,
+    expected_output="Engaging blog post about quantum computing trends"
+)
+
+# Create and execute crew
+crew = Crew(
+    agents=[researcher, writer],
+    tasks=[research_task, write_task],
+    verbose=True
+)
+
+result = crew.kickoff()
 ```
 
 ## Configuration
@@ -276,8 +350,8 @@ logger.setLevel(logging.INFO)
 ### Setup Development Environment
 
 ```bash
-git clone https://github.com/your-org/mesh-sdk.git
-cd mesh-sdk
+git clone https://github.com/meshcore-ai/ai-mesh-sdk.git
+cd ai-mesh-sdk
 pip install -e .[dev]
 ```
 
@@ -318,11 +392,12 @@ pre-commit install
 
 See the [examples/](examples/) directory for complete example applications:
 
-- [Basic Usage](examples/basic_usage.py) - Simple synchronous example
-- [Async Usage](examples/async_usage.py) - Asynchronous client example  
-- [LangChain Integration](examples/langchain_integration.py) - Using with LangChain
-- [Error Handling](examples/error_handling.py) - Comprehensive error handling
-- [Streaming](examples/streaming.py) - Streaming responses
+- [Basic Usage](examples/basic_usage.py) - Simple synchronous client usage
+- [Async Usage](examples/async_usage.py) - Asynchronous client operations  
+- [LangChain Integration](examples/langchain_integration.py) - Using Mesh agents with LangChain
+- [CrewAI Integration](examples/crewai_integration.py) - Building AI crews with Mesh tools
+- [Error Handling](examples/error_handling.py) - Comprehensive error handling patterns
+- [Streaming](examples/streaming.py) - Real-time streaming responses
 
 ## API Reference
 
@@ -366,15 +441,45 @@ We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.
 8. Push to the branch (`git push origin feature/amazing-feature`)
 9. Open a Pull Request
 
+### Code Standards
+
+- Follow PEP 8 style guidelines
+- Add type hints to all public functions
+- Include comprehensive docstrings
+- Write tests for new features
+- Maintain backward compatibility when possible
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+## Architecture
+
+The AI Mesh SDK is designed as a lightweight gateway that:
+
+```
+┌─────────────────┐    ┌──────────────────┐    ┌─────────────────────┐
+│   Your App      │    │   Mesh SDK       │    │   Mesh Platform     │
+│                 │────│                  │────│                     │
+│ - LangChain     │    │ - HTTP Client    │    │ - AI Agents         │
+│ - CrewAI        │    │ - Type Safety    │    │ - Specialized Tools │ 
+│ - Custom Code   │    │ - Async Support  │    │ - LLM Orchestration │
+│                 │    │ - Error Handling │    │ - Workflow Engine   │
+└─────────────────┘    └──────────────────┘    └─────────────────────┘
+```
+
+**Key Benefits:**
+- **No Vendor Lock-in**: Access multiple LLM providers through one interface
+- **Scalable**: Mesh platform handles infrastructure scaling
+- **Cost Effective**: Pay only for what you use across different services
+- **Framework Agnostic**: Works with LangChain, CrewAI, or standalone
+
 ## Support
 
-- 📖 [Documentation](https://mesh-sdk.readthedocs.io)
-- 🐛 [Issue Tracker](https://github.com/your-org/mesh-sdk/issues)  
-- 💬 [Discussions](https://github.com/your-org/mesh-sdk/discussions)
+- 📖 [Documentation](https://docs.meshcore.ai)
+- 🐛 [Issue Tracker](https://github.com/meshcore-ai/ai-mesh-sdk/issues)  
+- 💬 [Discussions](https://github.com/meshcore-ai/ai-mesh-sdk/discussions)
+- 🌐 [Mesh Platform](https://meshcore.ai)
 - 📧 [Email Support](mailto:support@meshcore.ai)
 
 ## Changelog
