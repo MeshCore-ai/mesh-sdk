@@ -36,6 +36,19 @@ langchain = [
     "langchain>=0.1.0",
     "jsonschema>=4.0.0",
 ]
+crewai = [
+    "crewai>=0.28.0",
+    "langchain>=0.1.0",
+]
+async = [
+    "aiofiles>=23.0.0",
+]
+full = [
+    "langchain>=0.1.0",
+    "jsonschema>=4.0.0", 
+    "crewai>=0.28.0",
+    "aiofiles>=23.0.0",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0", 
