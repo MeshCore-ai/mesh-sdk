@@ -427,6 +427,14 @@ Asynchronous version of MeshClient with the same methods as async functions.
 - `ChatCompletionResponse` - Response from chat completions
 - `AgentResponse` - Response from agent calls
 
+## Join Our Community
+
+Connect with other developers building on MeshCore:
+
+- 💬 **Discord**: [Join our Discord server](https://discord.gg/8GksNwCAC3) for discussions, support, and updates
+- 🐦 **Twitter**: Follow [@meshcore_ai](https://twitter.com/meshcore_ai) for the latest news
+- 🌐 **Website**: [meshcore.ai](https://meshcore.ai)
+
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
