@@ -314,6 +314,21 @@ pip install pre-commit
 pre-commit install
 ```
 
+## 🌐 Community
+
+Join our Discord community to:
+- Get help with integration and troubleshooting
+- Share your AI agent use cases
+- Request features and provide feedback
+- Connect with other developers building on MeshCore
+
+👉 **[Join the MeshCore Discord](https://discord.gg/8GksNwCAC3)**
+
+You can also:
+- 🐦 Follow us on [Twitter](https://twitter.com/meshcore_ai)
+- 🌐 Visit our [website](https://meshcore.ai)
+- 📖 Read the [documentation](https://meshcore.ai/docs)
+
 ## Examples
 
 See the [examples/](examples/) directory for complete example applications:
